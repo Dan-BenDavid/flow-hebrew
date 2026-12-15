@@ -65,9 +65,12 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(292px,29%,344px);gap
 .active .word.hit{color:var(--lime);transform:scale(1.08)}
 #ball{position:absolute;top:0;left:0;will-change:transform;width:clamp(16px,2.3svh,23px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 24%,#efffc2 0%,#ccff71 32%,#adf641 72%,#87c82f);box-shadow:0 0 17px #bfff5980,0 0 4px #c3ff6444;pointer-events:none;transform-origin:50% 100%;visibility:hidden}
 .console{display:flex;flex-direction:column;padding:var(--g);justify-content:space-between;gap:12px}
-.beatTitle{gap:10px}
+.beatTitle{gap:7px}
 .beatTitle>i{color:var(--lime)}
 .beatTitle h2{font-size:19px}
+#switchSound{gap:5px;font-size:14px;background:#292934;border:1px solid #41404c;height:32px;padding:0 8px;border-radius:18px}
+#switchSound i,#switchSound svg{width:16px;height:16px}
+#switchSound:hover{background:#393946}
 .arrows{gap:7px;margin-left:0;margin-right:auto}
 .arrows button{width:32px;height:32px;border-radius:50%;border:1px solid #3a3946}
 .arrows i,.arrows svg{width:18px;height:18px}
@@ -75,6 +78,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(292px,29%,344px);gap
 #art canvas,#art:after{position:absolute;width:100%;height:100%;inset:0;object-fit:cover}
 #art:after{content:'';background:linear-gradient(0deg,#0d0719ea,transparent 60%);border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff18}
 .track{display:grid;position:absolute;left:18px;bottom:15px;gap:2px;z-index:1}
+#art.metro .track{direction:rtl}
+#art.metro #title{letter-spacing:0}
 #title{font-size:24px;letter-spacing:-.7px;font-weight:650}
 #genre{font-size:14px;font-weight:400;color:#e5dfef}
 .meter{position:absolute;bottom:18px;right:18px;z-index:1;display:flex;align-items:center;gap:3px;height:27px}
@@ -155,12 +160,22 @@ legend{padding:0;margin-bottom:9px;font-size:15px}
 #savedList form{display:flex;align-items:center;width:100%;padding:5px;gap:4px}
 #savedList form input{min-width:0;flex:1;border:1px solid #545464;background:#16161e;padding:8px;border-radius:8px}
 #savedList form button:first-of-type{color:var(--lime)}
-#trackList{display:grid;gap:6px;margin:15px 0}
-#trackList button{border:1px solid var(--line);padding:8px 13px;justify-content:flex-start;text-align:left;gap:12px}
+#soundTabs{display:flex;border-radius:13px;padding:4px;background:#111119;margin-top:14px}
+#soundTabs button{flex:1;height:38px;border-radius:10px;gap:7px;color:#c5c4d3}
+#soundTabs [aria-pressed=true]{background:#383844;color:white}
+#soundTabs [aria-pressed=true] i{color:var(--lime)}
+#soundTabs i,#soundTabs svg{width:17px;height:17px}
+#trackList{display:grid;gap:6px;margin:13px 0}
+#trackList>div{display:flex;gap:6px}
+#trackList button{flex:1;border:1px solid var(--line);padding:8px 13px;justify-content:flex-start;text-align:start;gap:12px}
+#trackList .preview{flex:0 0 48px;justify-content:center;padding:0;color:#d7d6e4}
+#trackList .preview:active{background:#c0fa6830;color:var(--lime)}
+#accent{width:100%;font-size:15px;min-height:39px;padding:0 5px;margin-bottom:8px}
+#tempoHint{font-size:13px}
 #trackList button[aria-pressed=true]{border-color:#c0fa6890;background:#bafa6310}
 #trackList b{width:7px;height:30px;border-radius:4px;background:var(--tint)}
 #trackList small{display:block;color:#bcbace;font-weight:400;font-size:13px}
-#trackList em{margin-left:auto;font-style:normal;font-size:13px;color:var(--muted)}
+#trackList em{margin-inline-start:auto;font-style:normal;font-size:13px;color:var(--muted)}
 #trackList button[aria-pressed=true] em{color:var(--lime)}
 @media(max-height:650px){
 dialog{padding:15px 18px}
@@ -206,7 +221,11 @@ h1{font-size:18px}.scheme{padding:4px 6px;font-size:11px}
 .console{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"tempo art" "loop volume" "play play";padding:10px;gap:6px 15px;position:relative}
 .volume{grid-area:volume;display:flex;gap:8px}
 #art{grid-area:art;height:84px;border-radius:11px}.track{bottom:8px;left:11px}#title{font-size:18px}#genre{font-size:12px}
-.meter{display:none}.beatTitle{grid-area:art;z-index:2;align-self:start;justify-self:start;margin:4px}
+.meter{display:none}.beatTitle{grid-area:art;z-index:2;align-self:start;flex-direction:row-reverse;justify-content:space-between;margin:4px;gap:2px;pointer-events:none}
+.beatTitle button{pointer-events:auto}
+#switchSound{background:#100f18bf;border-color:#ffffff33;font-size:12px;font-weight:500;height:28px;padding:0 7px;gap:4px}
+#switchSound i,#switchSound svg{width:14px;height:14px}
+.arrows{margin:0}
 .arrows{gap:4px}.arrows button{background:#100f1899;width:28px;height:28px;border-color:#ffffff22}
 .tempo{grid-area:tempo;gap:4px}.speed output{font-size:27px}.speed>div{font-size:11px}.speed .square{width:31px;height:32px}
 .transport{grid-area:play;gap:6px}.transport button,.transport .square{height:45px;border-radius:11px}.primary{font-size:16px;gap:5px}.transport .square{width:39px}
@@ -228,6 +247,8 @@ h1{font-size:18px}.scheme{padding:4px 6px;font-size:11px}
 h1{font-size:16px}.scheme{font-size:10px}.speed .square{width:26px}.speed>div{font-size:10px}
 #loop{font-size:12px}.wrap{width:97%}.row .num{display:none}
 }
+@media(max-width:400px){#switchSound i{display:none}}
+@media(max-width:350px){#switchSound{font-size:11px;padding:0 4px}.arrows{gap:2px}.arrows button{width:26px}}
 @media(max-height:710px){
 #prefs{padding:14px 18px}
 #prefs label,#prefs fieldset{margin-top:10px}
@@ -241,6 +262,7 @@ h1{font-size:16px}.scheme{font-size:10px}.speed .square{width:26px}.speed>div{fo
 :root{--row:clamp(39px,calc((var(--usable) - 300px)/8),48px)}
 .wrap{padding:5px 0}header{margin-bottom:4px}.heading{height:43px}#art{height:61px}.track{bottom:3px}
 .console{gap:3px 12px;padding:7px 10px}#ball{width:12px}.word{font-size:19px}
+#genre{display:none}.track{bottom:6px}
 }
 
 </style>
@@ -280,13 +302,14 @@ h1{font-size:16px}.scheme{font-size:10px}.speed .square{width:26px}.speed>div{fo
   </section>
   <aside class="panel console" aria-label="בקרי תרגול">
     <div class="beatTitle">
-      <i data-icon="phones"></i><h2>בחירת ביט</h2>
+      <i data-icon="phones" id="soundIcon"></i><h2 id="soundTitle">ביט</h2>
+      <button id="switchSound"><i data-icon="metronome"></i><span>מטרונום</span></button>
       <div class="arrows" dir="ltr">
         <button id="prev" aria-label="הביט הקודם" title="הביט הקודם"><i data-icon="left"></i></button>
         <button id="next" aria-label="הביט הבא" title="הביט הבא"><i data-icon="right"></i></button>
       </div>
     </div>
-    <button id="art" dir="ltr" title="כל הביטים" aria-haspopup="dialog">
+    <button id="art" dir="ltr" title="בחירת ביט או מטרונום" aria-haspopup="dialog">
       <canvas width="960" height="570" aria-hidden="true"></canvas>
       <span class="track"><strong id="title"></strong><span id="genre"></span></span>
       <span class="meter" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span>
@@ -301,7 +324,7 @@ h1{font-size:16px}.scheme{font-size:10px}.speed .square{width:26px}.speed>div{fo
     </div>
     <div class="volume" dir="ltr">
       <button id="mute" aria-label="השתקה" title="השתקה"><i data-icon="speaker"></i></button>
-      <input type="range" id="volume" min="0" max="100" value="75" aria-label="עוצמת הביט">
+      <input type="range" id="volume" min="0" max="100" value="75" aria-label="עוצמת השמע">
       <output for="volume" id="level"></output>
     </div>
     <button id="loop" role="switch" aria-checked="true" title="כשהחזרה כבויה יתחלפו המילים בסוף הסבב">
@@ -322,8 +345,13 @@ h1{font-size:16px}.scheme{font-size:10px}.speed .square{width:26px}.speed>div{fo
   <p id="savedMessage" role="status"></p>
 </dialog>
 <dialog id="library" aria-labelledby="libraryTitle">
-  <div class="heading"><h2 id="libraryTitle">בחירת ביט</h2><button id="closeLibrary" aria-label="סגירה" class="square"><i data-icon="close"></i></button></div>
+  <div class="heading"><h2 id="libraryTitle">בחירת ליווי</h2><button id="closeLibrary" aria-label="סגירה" class="square"><i data-icon="close"></i></button></div>
+  <div id="soundTabs" role="group" aria-label="סוג הליווי">
+    <button id="showBeats"><i data-icon="phones"></i>ביטים</button>
+    <button id="showTicks"><i data-icon="metronome"></i>מטרונום</button>
+  </div>
   <div id="trackList" dir="ltr"></div>
+  <button id="accent" role="switch" aria-checked="false" hidden>הדגשה בתחילת כל שורה<span class="switch"></span></button>
   <p id="tempoHint"></p>
 </dialog>
 <dialog id="prefs" aria-labelledby="prefTitle">
@@ -354,7 +382,7 @@ h1{font-size:16px}.scheme{font-size:10px}.speed .square{width:26px}.speed>div{fo
     </fieldset>
     <label for="direction">כיוון תנועת הכדור</label>
     <select id="direction"><option value="rtl">מימין לשמאל</option><option value="ltr">משמאל לימין</option></select>
-    <label for="lag">תזמון הכדור ביחס לביט <output id="offset" dir="ltr"></output></label>
+    <label for="lag">תזמון הכדור ביחס לצליל <output id="offset" dir="ltr"></output></label>
     <div class="testBeat" aria-hidden="true"><span id="syncDot"></span></div>
     <input id="lag" type="range" min="-250" max="500" step="5" dir="ltr">
     <p>אם הכדור מקדים את הצליל באוזניות, הזז את המחוון ימינה. השינוי מורגש מיד.</p>
@@ -554,6 +582,47 @@ const tracks = [
    riff:[[0,3,6,10],[2,4,8],[0,3,6,10],[2,4,8,11]]}
 ];
 
+// Short, dry, mono sounds. Preview and playback use the same rendered samples.
+const ticks = [
+  {key:"wood",name:"נקישת עץ",description:"חלולה וחמה",tint:"#ffbc75",length:.125,gain:.48},
+  {key:"soft",name:"טיפה",description:"עגולה ועדינה",tint:"#7ae4df",length:.16,gain:.34},
+  {key:"click",name:"קליק",description:"קצר וחד",tint:"#c4fb6b",length:.06,gain:.38},
+  {key:"shaker",name:"שייקר",description:"רשרוש אוורירי",tint:"#cca3ff",length:.105,gain:.48},
+  {key:"low",name:"דופק",description:"נמוך ורך",tint:"#ff8fbd",length:.17,gain:.55}
+];
+function makeTick(ctx, sound) {
+  const rate=ctx.sampleRate, buffer=ctx.createBuffer(1,Math.ceil(rate*sound.length),rate);
+  const data=buffer.getChannelData(0), {sin,exp}=Math, tau=Math.PI*2;
+  let seed=278,low=0,band=0;
+  for(let i=0;i<data.length;i++){
+    const t=i/rate, p=tau*t;
+    let v;
+    switch(sound.key){
+      case "wood":
+        v=.65*sin(p*740)*exp(-44*t)+.33*sin(p*1185)*exp(-72*t)+.22*sin(p*2050)*exp(-225*t);
+        break;
+      case "soft":
+        v=sin(tau*(475*t+1.45*(1-exp(-90*t))))*exp(-31*t)*(1-exp(-950*t));
+        break;
+      case "click":
+        v=(.74*sin(p*1490)+.29*sin(p*2980))*exp(-99*t);
+        break;
+      case "shaker":
+        seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+        low+=(seed/2147483648-1-low)*(1-exp(-tau*5600/rate));
+        band+=(low-band)*(1-exp(-tau*1400/rate));
+        v=1.15*(low-band)*exp(-38*t)*(1-exp(-1350*t));
+        break;
+      case "low":
+        v=(.76*sin(tau*(185*t+.9*(1-exp(-120*t))))+.19*sin(p*375))*exp(-28*t)*(1-exp(-1000*t));
+        break;
+    }
+    data[i]=v*Math.min(1,(data.length-i)/(rate*.012));
+  }
+  return buffer;
+}
+const volumeGain=value=>.83*(value/100)**1.35;
+
 function makeKit(ctx) {
   const rate=ctx.sampleRate, tau=Math.PI*2;
   let seed=873;
@@ -573,6 +642,7 @@ function makeKit(ctx) {
   let low=0, prev=0;
   const exp=Math.exp,sin=Math.sin;
   return {
+    ...Object.fromEntries(ticks.map(sound=>[sound.key,makeTick(ctx,sound)])),
     kick:sample(.55,t=>{
       const p=tau*(49*t+2.5*(1-exp(-52*t))+.22*(1-exp(-500*t)));
       return Math.tanh((sin(p)+.19*sin(2*p))*1.65)*exp(-8*t)+noise()*.18*exp(-450*t);
@@ -743,19 +813,36 @@ class BeatEngine {
     this.bus.attack.value=.002;
     this.bus.release.value=.155;
     this.bus.connect(this.master);
-    this.echo=ctx.createDelay(1);
-    const feedback=ctx.createGain(), tone=ctx.createBiquadFilter();
-    tone.frequency.value=2900;
-    feedback.gain.value=.29;
-    this.echo.connect(tone).connect(feedback);
-    feedback.connect(this.echo);
-    feedback.connect(this.bus);
+    this.music=null;
     this.volume(options.volume);
     this.timeline=[];
     this.index=-4;
   }
+  startMusic(){
+    const ctx=this.ctx;
+    this.music=ctx.createGain();
+    this.music.connect(this.bus);
+    this.echo=ctx.createDelay(1);
+    const feedback=ctx.createGain(), tone=ctx.createBiquadFilter();
+    this.feedback=feedback;
+    tone.frequency.value=2900;
+    feedback.gain.value=.29;
+    this.echo.connect(tone).connect(feedback);
+    feedback.connect(this.echo);
+    feedback.connect(this.music);
+  }
+  stopMusic(at){
+    // Fade sustained notes and delay returns just before the first dry tick.
+    const end=Math.max(at,this.ctx.currentTime+.006);
+    const {music,feedback}=this;
+    music.gain.setValueAtTime(1,Math.max(this.ctx.currentTime,end-.012));
+    music.gain.linearRampToValueAtTime(0,end);
+    feedback.gain.setValueAtTime(0,end);
+    this.music=this.echo=this.feedback=null;
+    return ()=>{feedback.disconnect();music.disconnect()};
+  }
   volume(value){
-    this.master.gain.setTargetAtTime(.83*(value/100)**1.35,this.ctx.currentTime,.01);
+    this.master.gain.setTargetAtTime(volumeGain(value),this.ctx.currentTime,.01);
   }
   voice(name,at,gain,len,rate=1,pan=0,echo=false){
     const ctx=this.ctx, src=ctx.createBufferSource(), amp=ctx.createGain();
@@ -772,11 +859,21 @@ class BeatEngine {
       out.pan.value=pan;
       amp.connect(out);
     }
-    out.connect(this.bus);
+    out.connect(this.music??this.bus);
     if(echo)out.connect(this.echo);
     src.start(at);src.stop(end+.01);
+    return src;
   }
   beat({index,at,period,track,width}){
+    if(this.options?.metronome){
+      const disconnect=this.music && this.stopMusic(at);
+      const sound=ticks[this.options.tick];
+      const accent=this.options.accent && index>=0 && index%width===0;
+      const source=this.voice(sound.key,at,sound.gain*(accent?1.18:1),sound.length,accent?1.18:1);
+      if(disconnect)source.onended=disconnect;
+      return;
+    }
+    if(this.music===null)this.startMusic();
     const play=(...params)=>this.voice(...params);
     if(index<0){
       play("stick",at,.32,.12,index===-4?1.27:1);
@@ -881,6 +978,41 @@ const palettes=[
     ["#1b164b","#6c3497","#e3ff49","#ffffea","#ae7585","#3c2b6a","#130f29","#aaff25"],
     ["#020a16","#134468","#8edaff","#e3f6ff","#40799b","#183650","#081422","#3b96ff"]
 ];
+// A calibrated dial for the metronome. Keep the left side free for its name.
+function tickCover(canvas,tint){
+  const c=canvas.getContext("2d"), w=canvas.width,h=canvas.height;
+  c.save();
+  c.fillStyle="#10121f";
+  c.fillRect(0,0,w,h);
+  c.translate(w*.68,h*.89);
+  const light=c.createRadialGradient(50,-185,10,0,-190,540);
+  light.addColorStop(0,tint+"70");
+  light.addColorStop(.67,tint+"19");
+  light.addColorStop(1,tint+"00");
+  c.fillStyle=light;
+  c.fillRect(-w,-h,2*w,2*h);
+  c.lineCap="round";
+  for(const r of [175,260,346,426]){
+    c.beginPath();c.arc(0,0,r,-Math.PI,0);
+    c.strokeStyle=tint+"38";c.lineWidth=2;c.stroke();
+  }
+  for(let i=-30;i<=30;i++){
+    c.save();c.rotate(i*Math.PI/60);
+    c.beginPath();c.moveTo(0,-344);c.lineTo(0,i%5?-367:-403);
+    c.strokeStyle=i%5?tint+"88":tint;c.lineWidth=i%5?3:8;c.stroke();
+    c.restore();
+  }
+  c.rotate(-Math.PI/10);
+  c.shadowColor=tint;c.shadowBlur=32;
+  c.beginPath();c.moveTo(0,0);c.lineTo(0,-369);
+  c.strokeStyle=tint;c.lineWidth=12;c.stroke();
+  c.beginPath();c.arc(0,-260,35,0,Math.PI*2);
+  c.fillStyle=tint;c.fill();
+  c.shadowBlur=0;
+  c.beginPath();c.arc(0,-260,15,0,Math.PI*2);
+  c.fillStyle="#1a1924";c.fill();
+  c.restore();
+}
 function cover(canvas,track) {
   const c=canvas.getContext("2d"), w=canvas.width,h=canvas.height;
   let seed=409+track;
@@ -1022,6 +1154,7 @@ const icons={
   shuffle:'<path d="M3 6h2c5 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 5-3.5M14 9q2-3 4-3h3m-3-3 3 3-3 3"/>',
   loop:'<path d="m16 2 3 3-3 3M3 11V9a4 4 0 0 1 4-4h12M8 22l-3-3 3-3m13-3v2a4 4 0 0 1-4 4H5"/>',
   phones:'<path d="M3 14v-2a9 9 0 0 1 18 0v2M3 14q0-1 1-1h3v8H6q-3 0-3-3zM21 14q0-1-1-1h-3v8h1q3 0 3-3z"/>',
+  metronome:'<path d="M13 4l-1-2H9L3 21h17l-2-7M5 16h12M11 16l9-13M15 7l4 3"/>',
   left:'<path d="m14 6-6 6 6 6"/>',right:'<path d="m10 6 6 6-6 6"/>',
   minus:'<path d="M5 12h14"/>',plus:'<path d="M5 12h14M12 5v14"/>',
   speaker:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9q2 3 0 6m3-9q5 6 0 12"/>',
@@ -1035,7 +1168,8 @@ function drawIcon(el,type){
 }
 document.querySelectorAll("i").forEach(i=>drawIcon(i,i.dataset.icon));
 // Zero follows the last beat, -1 uses the precomputed position for each row.
-const prefs={blanks:3,position:0,mode:"rhyme",length:8,direction:"rtl",lag:0,bpm:86,track:0,volume:75,loop:true};
+const prefs={blanks:3,position:0,mode:"rhyme",length:8,direction:"rtl",lag:0,bpm:86,track:0,volume:75,loop:true,
+  metronome:false,tick:0,accent:false};
 const storageKey="flow-hebrew-1";
 let words,positions,alternate;
 try{
@@ -1050,6 +1184,8 @@ try{
       alternate=saved.alternate;
   }
 }catch{}
+if(!Number.isInteger(prefs.tick)||!ticks[prefs.tick])prefs.tick=0;
+if(!Number.isInteger(prefs.track)||!tracks[prefs.track])prefs.track=0;
 if(!Number.isInteger(prefs.position)||prefs.position< -1||prefs.position>prefs.blanks)prefs.position=0;
 // The previous random setting paired rhymes at different beats. Upgrade the
 // active exercise, but restore an explicitly loaded legacy bookmark verbatim.
@@ -1105,34 +1241,110 @@ $("volume").oninput=e=>volume(+e.target.value);
 $("mute").onclick=()=>volume(prefs.volume?0:previousLevel);
 // The original track IDs remain stable for previously saved sessions.
 const playlist=[0,4,5,6,1,2,3];
-function changeTrack(id){
-  const changed=id!==prefs.track;
-  prefs.track=id;
-  const track=tracks[prefs.track];
-  $("title").textContent=track.name;
-  $("genre").textContent=track.genre;
-  cover($("art").firstElementChild,prefs.track);
-  if(changed && !engine)tempo(track.bpm);
+function changeSound(metro,id){
+  const useDefaultTempo=!metro && !prefs.metronome && !engine && id!==prefs.track;
+  prefs.metronome=metro;
+  prefs[metro?"tick":"track"]=id;
+  const art=$("art"), canvas=art.firstElementChild;
+  const selected=metro?ticks[id]:tracks[id];
+  $("soundTitle").textContent=metro?"מטרונום":"ביט";
+  drawIcon($("soundIcon"),metro?"metronome":"phones");
+  const swap=$("switchSound");
+  drawIcon(swap.firstElementChild,metro?"phones":"metronome");
+  swap.lastElementChild.textContent=metro?"ביטים":"מטרונום";
+  swap.title=metro?"חזרה לביט":"מעבר למטרונום";
+  swap.setAttribute("aria-label",swap.title);
+  $("title").textContent=selected.name;
+  $("genre").textContent=metro?"מטרונום":selected.genre;
+  art.classList.toggle("metro",metro);
+  for(const [key,label] of [["prev","הקודם"],["next","הבא"]]){
+    $(key).title=(metro?"הצליל ":"הביט ")+label;
+    $(key).setAttribute("aria-label",$(key).title);
+  }
+  if(metro)tickCover(canvas,selected.tint);
+  else cover(canvas,id);
+  if(useDefaultTempo)tempo(selected.bpm);
   save();
 }
+$("switchSound").onclick=()=>changeSound(!prefs.metronome,prefs.metronome?prefs.track:prefs.tick);
 function stepTrack(delta){
-  changeTrack(playlist[(playlist.indexOf(prefs.track)+delta+playlist.length)%playlist.length]);
+  if(prefs.metronome)changeSound(true,(prefs.tick+delta+ticks.length)%ticks.length);
+  else changeSound(false,playlist[(playlist.indexOf(prefs.track)+delta+playlist.length)%playlist.length]);
 }
 $("prev").onclick=()=>stepTrack(-1);
 $("next").onclick=()=>stepTrack(1);
-$("closeLibrary").onclick=()=>$("library").close();
-$("art").onclick=()=>{
-  $("trackList").replaceChildren();
-  for(const id of playlist){
-    const t=tracks[id], item=document.createElement("button");
-    item.setAttribute("aria-pressed",id===prefs.track);
-    item.style.setProperty("--tint",palettes[id][2]);
-    item.innerHTML='<b></b><span>'+t.name+'<small>'+t.genre+'</small></span><em>'+
-      (engine?(id===prefs.track?"נבחר":""):t.bpm+" BPM")+'</em>';
-    item.onclick=()=>{changeTrack(id);$("library").close()};
-    $("trackList").append(item);
+let preview;
+function stopPreview(){
+  if(preview){
+    preview.close();
+    preview=null;
   }
-  $("tempoHint").textContent=engine?"החלפת ביט שומרת על הקצב הנוכחי.":"לכל ביט קצב פתיחה משלו. אפשר לשנות אותו תוך כדי התרגול.";
+}
+function previewTick(sound){
+  stopPreview();
+  try{
+    const ctx=preview=new AudioContext({latencyHint:"interactive"});
+    const buffer=makeTick(ctx,sound), gain=ctx.createGain();
+    gain.gain.value=volumeGain(prefs.volume)*sound.gain;
+    gain.connect(ctx.destination);
+    const start=ctx.currentTime+.02;
+    for(let i=0;i<2;i++){
+      const source=ctx.createBufferSource();
+      source.buffer=buffer;
+      source.connect(gain);
+      if(i)source.onended=()=>{if(preview===ctx)stopPreview()};
+      source.start(start+i*60/prefs.bpm);
+    }
+  }catch{
+    stopPreview();
+    $("tempoHint").textContent="לא ניתן להשמיע דוגמה בדפדפן הזה.";
+  }
+}
+$("library").onclose=stopPreview;
+$("closeLibrary").onclick=()=>$("library").close();
+$("accent").onclick=()=>{
+  prefs.accent=!prefs.accent;
+  $("accent").setAttribute("aria-checked",prefs.accent);
+  save();
+};
+function showSounds(metro){
+  stopPreview();
+  $("showBeats").setAttribute("aria-pressed",!metro);
+  $("showTicks").setAttribute("aria-pressed",metro);
+  $("accent").hidden=!metro;
+  $("accent").setAttribute("aria-checked",prefs.accent);
+  const list=$("trackList");
+  list.dir=metro?"rtl":"ltr";
+  list.replaceChildren();
+  const showBpm=!metro && !engine && !prefs.metronome;
+  for(const id of metro?ticks.keys():playlist){
+    const t=metro?ticks[id]:tracks[id], row=document.createElement("div");
+    const selected=metro===prefs.metronome && id===(metro?prefs.tick:prefs.track);
+    const item=document.createElement("button");
+    item.setAttribute("aria-pressed",selected);
+    item.style.setProperty("--tint",metro?t.tint:palettes[id][2]);
+    item.innerHTML='<b></b><span>'+t.name+'<small>'+(metro?t.description:t.genre)+'</small></span><em>'+
+      (showBpm?t.bpm+" BPM":selected?"נבחר":"")+'</em>';
+    item.onclick=()=>{changeSound(metro,id);$("library").close()};
+    row.append(item);
+    if(metro && !running){
+      const label=prefs.volume?"השמעת דוגמה · "+t.name:"השמע מושתק";
+      const previewButton=actionButton("speaker",label,()=>previewTick(t));
+      previewButton.className="preview";
+      previewButton.disabled=!prefs.volume;
+      row.append(previewButton);
+    }
+    list.append(row);
+  }
+  const hint=$("tempoHint");
+  if(!metro)hint.textContent=showBpm?"לכל ביט קצב פתיחה משלו. אפשר לשנות אותו תוך כדי התרגול.":"החלפת ביט שומרת על הקצב הנוכחי.";
+  else if(running)hint.textContent="הצליל יתחלף על הפעימה. הקצב יישמר.";
+  else hint.textContent=prefs.volume?"לחץ על הרמקול לשמיעת דוגמה בקצב הנוכחי.":"השמע מושתק. הגבר את העוצמה כדי לשמוע דוגמה.";
+}
+$("showTicks").onclick=()=>showSounds(true);
+$("showBeats").onclick=()=>showSounds(false);
+$("art").onclick=()=>{
+  showSounds(prefs.metronome);
   $("library").showModal();
 };
 $("loop").onclick=()=>{
@@ -1429,7 +1641,7 @@ function savedRow(s){
 function showSequences(){
   const ok=readSequences();
   $("savedMessage").textContent=!ok?"לא ניתן לקרוא את הרצפים בדפדפן הזה.":
-    sequences.length?"לחיצה על רצף תטען אותו מההתחלה. הביט והקצב הנוכחיים יישמרו.":
+    sequences.length?"לחיצה על רצף תטען אותו מההתחלה. הצליל והקצב הנוכחיים יישמרו.":
     "עדיין אין רצפים שמורים. לחיצה על סימניית השמירה ליד ״מילים חדשות״ תשמור את הרצף שמופיע על הלוח.";
   $("savedList").replaceChildren(...sequences.map(savedRow));
   if(!$("sequences").open)$("sequences").showModal();
@@ -1536,7 +1748,8 @@ list.addEventListener("scroll",()=>{
   if(!running)render(lastIndex??0,0);
 });
 $("loop").setAttribute("aria-checked",prefs.loop);
-tempo(prefs.bpm);volume(prefs.volume);changeTrack(prefs.track);
+tempo(prefs.bpm);volume(prefs.volume);
+changeSound(prefs.metronome,prefs.metronome?prefs.tick:prefs.track);
 build();
 new ResizeObserver(measure).observe($("stage"));
 document.fonts.ready.then(measure);
