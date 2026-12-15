@@ -56,10 +56,20 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(292px,29%,344px);gap
 .row:after{content:'';position:absolute;inset:auto 3% 0;height:1px;background:#ffffff0e}
 .row.active:after,.row:has(+.active):after,.row:last-child:after{display:none}
 .row.active{background:linear-gradient(98deg,#bafa6310,#c5f96718);box-shadow:inset 0 0 0 1px #bafb6059}
-.row .num{font-size:14px;font-weight:450;color:#818190;direction:ltr;font-variant-numeric:tabular-nums;width:24px;text-align:center}
+.row .num{font-size:14px;font-weight:450;color:#818190;direction:ltr;font-variant-numeric:tabular-nums;width:24px;height:100%;text-align:center}
 .row.active .num{color:var(--lime)}
 .letter{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);font-weight:600;font-size:15px;width:31px;height:31px;display:grid;place-items:center;border-radius:9px;flex:none}
 .lane{display:grid;flex:1;min-width:0;align-items:center;justify-items:center;height:100%}
+.beatCell{width:100%;height:100%;min-width:0;border-radius:9px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.beatCell>span{pointer-events:none;flex:none;user-select:none;-webkit-user-select:none}
+.beatCell:focus-visible{outline-offset:-3px}
+.beatCell:hover{background:transparent}
+@media(hover:hover){
+.beatCell:hover{background:#ffffff09}
+.beatCell:not([aria-current]):hover .dash{background:#b4b3c2}
+.row .num:hover{color:var(--lime)}
+}
+.beatCell:active{background:#c0fa681c;transform:none}
 .dash{width:min(55%,71px);height:6px;border-radius:8px;background:#565663}
 .word{font-weight:600;letter-spacing:-.6px;font-size:clamp(25px,3.65svh,36px);color:var(--accent);line-height:1;direction:rtl;transition:transform .1s}
 .active .dash{background:#82886f}
@@ -314,7 +324,7 @@ h1{font-size:16px}.scheme{font-size:10px}.speed .square{width:26px}.speed>div{fo
       <button id="shuffle" class="secondary"><i data-icon="shuffle"></i>מילים חדשות</button>
     </div>
     <div class="sheet">
-      <div id="list" tabindex="0" aria-label="המילים לפי הסדר">
+      <div id="list" role="group" aria-label="מילות התרגול. בחירת מילה או קו מעבירה לאותה פעימה">
         <div id="stage"><div id="rows"></div></div>
       </div>
       <div id="ball" aria-hidden="true"></div>
@@ -356,7 +366,7 @@ h1{font-size:16px}.scheme{font-size:10px}.speed .square{width:26px}.speed>div{fo
     </div>
   </aside>
 </main>
-<footer><span><kbd>רווח</kbd> ניגון והשהיה</span><span><kbd>↑</kbd><kbd>↓</kbd> שינוי קצב</span><span><kbd>R</kbd> חזרה להתחלה</span></footer>
+<footer><span>לחיצה על מילה או קו למעבר לפעימה</span><span><kbd>רווח</kbd> ניגון והשהיה</span><span><kbd>↑</kbd><kbd>↓</kbd> שינוי קצב</span><span><kbd>R</kbd> חזרה להתחלה</span></footer>
 </div>
 <dialog id="shareDialog" aria-labelledby="shareTitle">
   <div class="heading"><h2 id="shareTitle">שיתוף רצף</h2><button id="closeShare" aria-label="סגירה" class="square"><i data-icon="close"></i></button></div>
@@ -837,11 +847,18 @@ function drill({hit,step,backbeat,last,bar,kicks,riff,style}){
 const pitch=n=>2**(n/12);
 
 class BeatEngine {
-  constructor(ctx, options){
+  constructor(ctx, options, startIndex=-4){
     this.ctx=ctx;
     this.options=options;
     this.samples=makeKit(ctx);
+    this.timeline=[];
+    this.index=startIndex;
+    this.connectOutput();
+  }
+  connectOutput(){
+    const ctx=this.ctx;
     this.master=ctx.createGain();
+    this.master.gain.value=volumeGain(this.options.volume);
     this.master.connect(ctx.destination);
     this.bus=ctx.createDynamicsCompressor();
     this.bus.threshold.value=-9;
@@ -850,10 +867,25 @@ class BeatEngine {
     this.bus.attack.value=.002;
     this.bus.release.value=.155;
     this.bus.connect(this.master);
-    this.music=null;
-    this.volume(options.volume);
-    this.timeline=[];
-    this.index=-4;
+    this.music=this.feedback=this.echo=null;
+  }
+  seek(index){
+    // A beat can already have queued subdivisions, sustained notes and echoes.
+    // Give the new beat a clean output without rebuilding the kit or audio clock.
+    const {ctx,master,feedback}=this;
+    const disconnect=()=>{master.disconnect();feedback?.disconnect()};
+    if(this.timer!=null){
+      master.gain.setTargetAtTime(0,ctx.currentTime,.003);
+      setTimeout(disconnect,24);
+    }else disconnect();
+    this.connectOutput();
+    this.timeline.length=0;
+    this.index=index;
+    this.next=null;
+    if(this.timer!=null){
+      this.next=ctx.currentTime+.024;
+      this.schedule();
+    }
   }
   startMusic(){
     const ctx=this.ctx;
@@ -910,7 +942,12 @@ class BeatEngine {
       if(disconnect)source.onended=disconnect;
       return;
     }
-    if(this.music===null)this.startMusic();
+    if(this.music===null){
+      this.startMusic();
+      // A manual start may skip the downbeat that normally sets the delay.
+      if(index>0 && index%width && tracks[track].arrange)
+        this.echo.delayTime.value=period*.375;
+    }
     const play=(...params)=>this.voice(...params);
     if(index<0){
       play("stick",at,.32,.12,index===-4?1.27:1);
@@ -993,6 +1030,7 @@ class BeatEngine {
   }
   pause(){
     clearInterval(this.timer);
+    this.timer=null;
     return this.ctx.suspend();
   }
   dispose(){
@@ -1292,6 +1330,7 @@ function save(){
   try{localStorage.setItem(storageKey,JSON.stringify({...prefs,words,positions,alternate}))}catch{}
 }
 let engine, running=false, frame, busy=false, lastIndex=null, currentCycle=0;
+let startIndex=-4, followAfter=0;
 let infoTimer, mark, active, cells=[], geometry;
 const ball=$("ball"), list=$("list"), meter=[...document.querySelectorAll(".meter b")];
 function info(message){
@@ -1457,15 +1496,24 @@ function build(redraw=true){
     const columns=layout.map(type=>type==="word"?"minmax(var(--word-w,105px),1fr)":"minmax(0,1fr)").join(" ");
     const row=document.createElement("div"), group=i%4<2?"A":"B";
     row.className="row "+(freestyle?"free":group.toLowerCase());
-    row.innerHTML='<span class="num">'+String(i+1).padStart(2,"0")+'</span><div class="lane" dir="'+prefs.direction+'">'+
-      layout.map(type=>'<span class="'+type+'"></span>').join("")+'</div>'+
+    row.innerHTML='<button class="num" tabindex="-1" aria-label="תחילת שורה '+(i+1)+'">'+String(i+1).padStart(2,"0")+'</button><div class="lane" dir="'+prefs.direction+'">'+
+      layout.map(type=>'<button class="beatCell" tabindex="-1"><span class="'+type+'"></span></button>').join("")+'</div>'+
       (freestyle?"":'<span class="letter" aria-hidden="true">'+group+'</span>');
-    row.querySelector(".lane").style.gridTemplateColumns=columns;
-    const word=row.querySelector(".word");
-    word.textContent=w;
-    word.setAttribute("aria-label",w+" · פעימה "+beat);
+    const lane=row.querySelector(".lane");
+    lane.style.gridTemplateColumns=columns;
+    row.querySelector(".word").textContent=w;
+    row.querySelector(".num").onclick=()=>seekTo(i,0);
+    Array.from(lane.children).forEach((cell,j)=>{
+      const label="שורה "+(i+1)+", פעימה "+(j+1)+(j+1===beat?" · "+w:"");
+      cell.setAttribute("aria-label",label);
+      cell.title="מעבר אל "+label;
+      cell.onclick=e=>{
+        if(e.detail)cell.blur();
+        seekTo(i,j);
+      };
+    });
     $("rows").append(row);
-    return [row,...row.querySelector(".lane").children];
+    return [row,...lane.querySelectorAll("span")];
   });
   measure();
   if(running&&redraw){
@@ -1483,7 +1531,7 @@ function measure(){
   }
   // Keep long Hebrew words within their own column on narrow screens.
   const sizing=cells.map(row=>{
-    const word=wordCell(row), lane=word.parentElement;
+    const word=wordCell(row), lane=word.closest(".lane");
     const limit=Math.max(parseFloat(getComputedStyle(lane).getPropertyValue("--word-w"))||105,lane.clientWidth/(prefs.blanks+1))-4;
     return Math.min(1,limit/word.offsetWidth)*parseFloat(getComputedStyle(word).fontSize);
   });
@@ -1511,13 +1559,21 @@ function highlight(index,force){
       active=cells[row][0];
       active.classList.add("active");
       const top=row*geometry.height;
-      if(!row || top<list.scrollTop-1 || top+geometry.height>list.scrollTop+list.clientHeight+1)
-        list.scrollTop=Math.floor(row/4)*4*geometry.height;
-      else if(row%4===0 && words.length>8)
-        list.scrollTo({top:top-geometry.height*2,behavior:"smooth"});
+      if(performance.now()>=followAfter){
+        if(!row || top<list.scrollTop-1 || top+geometry.height>list.scrollTop+list.clientHeight+1)
+          list.scrollTop=Math.floor(row/4)*4*geometry.height;
+        else if(!force && row%4===0 && words.length>8)
+          list.scrollTo({top:top-geometry.height*2,behavior:"smooth"});
+      }
     }
     mark?.classList.remove("hit");
+    if(mark){
+      mark.parentElement.removeAttribute("aria-current");
+      mark.parentElement.tabIndex=-1;
+    }
     mark=cells[row][col+1];mark.classList.add("hit");
+    mark.parentElement.setAttribute("aria-current","step");
+    mark.parentElement.tabIndex=0;
     $("status").textContent=index<0?String(-index):engine?"סבב "+(currentCycle+1):"";
     lastIndex=index;
   }
@@ -1565,10 +1621,41 @@ function animate(){
   render(index,phase);
   frame=requestAnimationFrame(animate);
 }
+function seekTo(row,col){
+  if(busy)return;
+  // Stay in the current round, even when jumping back with auto-shuffle on.
+  const index=(currentCycle*words.length+row)*(prefs.blanks+1)+col;
+  followAfter=0;
+  list.scrollTo({top:list.scrollTop,behavior:"instant"});
+  if(engine)engine.seek(index);
+  else startIndex=index;
+  render(index,0,true);
+  button();
+}
+// Give the user time to find a destination in long verses before auto-follow resumes.
+for(const type of ["wheel","touchmove","pointerdown"]){
+  list.addEventListener(type,()=>{followAfter=performance.now()+3000},{passive:true});
+}
+$("rows").addEventListener("keydown",e=>{
+  if(!e.target.matches(".beatCell")||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.code==="Space"){e.stopPropagation();return}
+  const right=prefs.direction==="rtl"?-1:1;
+  const delta={ArrowLeft:[0,-right],ArrowRight:[0,right],ArrowDown:[1,0],ArrowUp:[-1,0]}[e.key];
+  if(!delta)return;
+  e.preventDefault();
+  e.stopPropagation();
+  const lane=e.target.parentElement;
+  const row=Array.from($("rows").children).indexOf(lane.parentElement)+delta[0];
+  const col=Array.from(lane.children).indexOf(e.target)+delta[1];
+  if(cells[row] && col>=0 && col<=prefs.blanks){
+    followAfter=performance.now()+3000;
+    cells[row][col+1].parentElement.focus();
+  }
+});
 function button(){
   document.body.classList.toggle("playing",running);
   drawIcon($("play").firstElementChild,running?"pause":"play");
-  $("play").lastElementChild.textContent=running?"השהיה":engine?"המשך":"התחלת תרגול";
+  $("play").lastElementChild.textContent=running?"השהיה":engine?"המשך":startIndex>=0?"התחלה מכאן":"התחלת תרגול";
 }
 async function toggle(){
   if(busy)return;
@@ -1581,10 +1668,12 @@ async function toggle(){
     }else{
       if(!engine){
         const ctx=new AudioContext({latencyHint:"interactive"});
-        engine=new BeatEngine(ctx,prefs);
+        engine=new BeatEngine(ctx,prefs,startIndex);
       }
       await engine.ctx.resume();
       engine.start();
+      lastIndex=null;
+      followAfter=0;
       running=true;
       animate();
     }
@@ -1598,6 +1687,8 @@ function reset(){
   running=false;
   cancelAnimationFrame(frame);
   engine?.dispose();engine=null;
+  startIndex=-4;
+  followAfter=0;
   currentCycle=0;
   lastIndex=null;
   list.scrollTop=0;
