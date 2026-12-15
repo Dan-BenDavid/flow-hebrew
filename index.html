@@ -33,6 +33,8 @@ header{gap:19px;margin-bottom:clamp(16px,3.5svh,42px)}
 .tag{font-size:16px;color:#b1b0bd;border-right:1px solid #393843;padding-right:19px;line-height:22px}
 .tools,.arrows,#keep,.switch,#prefs .square{margin-inline-start:auto}
 .tools{gap:10px}
+.shared .tag{display:none}
+#returnHome,#share{color:var(--lime)}
 .secondary{background:#23232e;border:1px solid #383844;padding:0 15px;height:40px;font-size:15px;color:#ebebf1}
 .secondary:hover{background:#32323f}
 .square{width:40px;height:40px;padding:0}
@@ -144,6 +146,18 @@ legend{padding:0;margin-bottom:9px;font-size:15px}
 #freeHelp{margin-top:10px}
 #keep.kept{color:var(--lime);background:#bafa6310;border-color:#bafa6340}
 #keep.kept svg{fill:currentColor}
+#shareDialog{width:min(408px,94vw)}
+.shareSummary{background:#23232d;border:1px solid #3a3948;border-radius:15px;margin:16px 0 14px;padding:15px}
+#shareWords{display:block;overflow-wrap:anywhere;font-size:18px;font-weight:600;margin-bottom:5px}
+.shareSound,.shareActions{display:flex;align-items:center;gap:9px}
+.shareSound{border-top:1px solid #3b3b47;margin-top:12px;padding-top:12px;font-size:15px}
+.shareSound i{color:var(--lime)}
+#shareTempo{margin-inline-end:auto;color:var(--lime);font-size:14px;white-space:nowrap}
+#shareUrl{display:block;width:100%;padding:11px 12px;border:1px solid #40404c;border-radius:11px;background:#121219;font:14px Rubik,Arial,sans-serif;color:#c5c4d3;margin:15px 0 10px}
+#shareUrl:focus{outline:2px solid var(--lime)}
+.shareActions button{height:46px;flex:1;border-radius:12px;font-size:16px;padding-inline:6px}
+#sendLink[hidden]+#copyLink{background:var(--lime);color:#141b0b;font-weight:600}
+#shareMessage:not(:empty){margin-top:10px;color:var(--mint);text-align:center}
 #sequences{width:min(480px,94vw);max-height:min(90svh,var(--usable) - 18px)}
 #savedHint{margin-top:10px}
 #savedList{display:grid;gap:10px;margin:18px 0 12px}
@@ -207,7 +221,7 @@ form .primary{width:100%;height:46px;margin-top:23px}
 .wrap{max-width:640px;padding:10px 0}header{margin-bottom:10px;gap:10px}
 .brand{font-size:27px;gap:7px}.brand svg{width:32px}.tag,footer,#settings span,.beatTitle>i,.beatTitle h2,.volume,#status:empty{display:none}
 #settings,.tools .square{width:36px;height:36px;padding:0}
-#saved{height:36px;padding:0 10px;font-size:14px;gap:5px}
+#saved,#share,#returnHome{height:36px;padding:0 10px;font-size:14px;gap:5px}
 #keep{height:33px;width:34px;padding:0}
 #keep span{display:none}
 #keep i,#keep svg{width:17px;height:17px}
@@ -234,6 +248,10 @@ h1{font-size:18px}.scheme{padding:4px 6px;font-size:11px}
 @media(max-width:490px){
 :root{--row:clamp(39px,calc((var(--usable) - 340px)/8),72px)}
 .tag{display:none}
+.shared .brand{display:none}
+#saved span{display:none}
+#saved{width:36px;padding:0}
+.tools{gap:6px}
 .console{grid-template-areas:"tempo art" "loop volume" "play play";gap:6px 12px;padding:10px}
 .volume{grid-area:volume;display:flex;gap:8px}#level{display:none}
 #loop{font-size:13px}.switch{width:34px;height:20px}.switch:before{width:14px;height:14px}[aria-checked=true] .switch:before{transform:translateX(14px)}
@@ -242,8 +260,8 @@ h1{font-size:18px}.scheme{padding:4px 6px;font-size:11px}
 }
 @media(max-width:380px){
 #shuffle{width:34px;font-size:0;gap:0}
-#saved{font-size:13px;padding:0 8px}
-.tools{gap:6px}
+#share,#returnHome{font-size:13px;padding:0 8px}
+#savedList .square{width:34px;padding:6px}
 h1{font-size:16px}.scheme{font-size:10px}.speed .square{width:26px}.speed>div{font-size:10px}
 #loop{font-size:12px}.wrap{width:97%}.row .num{display:none}
 }
@@ -278,7 +296,9 @@ h1{font-size:16px}.scheme{font-size:10px}.speed .square{width:26px}.speed>div{fo
 <header>
   <div class="brand"><svg viewBox="0 0 46 40" aria-hidden="true"><path d="M5 17v7m9-14v20m9-26v32m9-25v17m9-13v6" stroke="currentColor" stroke-width="5.8" stroke-linecap="round"/></svg>פלואו</div>
   <span class="tag">אימון פריסטייל בעברית</span>
+  <button id="returnHome" class="secondary" hidden><i data-icon="right"></i>לתרגול שלי</button>
   <div class="tools">
+    <button id="share" class="secondary" title="שיתוף הרצף" aria-label="שיתוף הרצף" aria-haspopup="dialog"><i data-icon="share"></i><span>שיתוף</span></button>
     <button id="saved" class="secondary" title="רצפים שמורים" aria-label="רצפים שמורים" aria-haspopup="dialog"><i data-icon="collection"></i><span>רצפים שמורים</span></button>
     <button id="settings" class="secondary" title="הגדרות תרגול" aria-label="הגדרות תרגול"><i data-icon="settings"></i><span>הגדרות</span></button>
     <button id="fullscreen" class="secondary square" title="מסך מלא" aria-label="מסך מלא"><i data-icon="expand"></i></button>
@@ -338,6 +358,21 @@ h1{font-size:16px}.scheme{font-size:10px}.speed .square{width:26px}.speed>div{fo
 </main>
 <footer><span><kbd>רווח</kbd> ניגון והשהיה</span><span><kbd>↑</kbd><kbd>↓</kbd> שינוי קצב</span><span><kbd>R</kbd> חזרה להתחלה</span></footer>
 </div>
+<dialog id="shareDialog" aria-labelledby="shareTitle">
+  <div class="heading"><h2 id="shareTitle">שיתוף רצף</h2><button id="closeShare" aria-label="סגירה" class="square"><i data-icon="close"></i></button></div>
+  <div class="shareSummary">
+    <strong id="shareWords"></strong>
+    <p id="shareLayout"></p>
+    <div class="shareSound"><i data-icon="phones" id="shareIcon"></i><bdi id="shareTrack"></bdi><bdi id="shareTempo" dir="ltr"></bdi></div>
+  </div>
+  <p>מי שיפתח את הקישור יקבל את אותן המילים באותן פעימות, עם הליווי והקצב שמופיעים כאן.</p>
+  <input id="shareUrl" type="text" dir="ltr" readonly aria-label="קישור לרצף">
+  <div class="shareActions">
+    <button id="sendLink" class="primary" hidden><i data-icon="share"></i>שיתוף</button>
+    <button id="copyLink" class="secondary"><i data-icon="copy"></i>העתקת קישור</button>
+  </div>
+  <p id="shareMessage" role="status"></p>
+</dialog>
 <dialog id="sequences" aria-labelledby="sequencesTitle">
   <div class="heading"><h2 id="sequencesTitle">רצפים שמורים</h2><button id="closeSequences" aria-label="סגירה" class="square"><i data-icon="close"></i></button></div>
   <p id="savedHint">הרצפים נשמרים בדפדפן הזה עם המילים, המיקומים וכיוון התנועה.</p>
@@ -514,8 +549,10 @@ function sequenceMode(item){
 }
 
 function isSequence(item){
-  return item && typeof item.name==="string" && Number.isInteger(item.id) &&
-    Array.isArray(item.words) && [4,8,16,32].includes(item.words.length) &&
+  return item && typeof item.name==="string" && Number.isInteger(item.id) && isExercise(item);
+}
+function isExercise(item){
+  return item && Array.isArray(item.words) && [4,8,16,32].includes(item.words.length) &&
     item.words.every(w=>typeof w==="string") &&
     ["rtl","ltr"].includes(item.direction) &&
     Number.isInteger(item.blanks) && item.blanks>=1 && item.blanks<=7 &&
@@ -1142,8 +1179,49 @@ function cover(canvas,track) {
 </script>
 <script>
 "use strict";
+
+// A link is a snapshot, independent of the sender's device and vocabulary order.
+// V1 uses the same stable beat IDs as local preferences, and named metronome ticks.
+const shareBase="https://dan-bendavid.github.io/flow-hebrew/";
+function exerciseLink(item,sound){
+  const data=[1,sequenceMode(item),item.direction,item.blanks,item.position,
+    item.words.join(" "),item.positions.join(""),sound.bpm,
+    sound.metronome?ticks[sound.tick].key:sound.track,sound.metronome && sound.accent];
+  const bytes=new TextEncoder().encode(JSON.stringify(data));
+  const token=btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
+  return shareBase+"#s="+token;
+}
+
+function decodeExercise(hash){
+  if(hash.length>2048 || !/^#s=[A-Za-z0-9_-]+$/.test(hash))return null;
+  try{
+    const raw=atob(hash.slice(3).replaceAll("-","+").replaceAll("_","/"));
+    const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+    const data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+    if(!Array.isArray(data) || data.length!==10 || data[0]!==1)return null;
+    const [,mode,direction,blanks,position,text,slots,bpm,sound,accent]=data;
+    if(typeof text!=="string" || typeof slots!=="string" || !/^[1-8]+$/.test(slots))return null;
+    const words=text.split(" "), positions=Array.from(slots,Number);
+    const item={mode,direction,blanks,position,words,positions};
+    if(!isExercise(item) || sequenceMode(item)!==mode || !words.every(w=>/^[א-ת]{1,16}$/.test(w)))return null;
+    if(!Number.isInteger(bpm) || bpm<60 || bpm>130 || typeof accent!=="boolean")return null;
+    if(typeof sound==="string"){
+      const tick=ticks.findIndex(t=>t.key===sound);
+      if(tick===-1)return null;
+      return {...item,bpm,metronome:true,tick,accent};
+    }
+    if(!Number.isInteger(sound) || !tracks[sound] || accent)return null;
+    return {...item,bpm,metronome:false,track:sound};
+  }catch{return null}
+}
+
+</script>
+<script>
+"use strict";
 const $=id=>document.getElementById(id);
 const icons={
+  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>',
+  copy:'<rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a2 2 0 0 0-2-2H5a3 3 0 0 0-3 3v8a2 2 0 0 0 2 2h1"/>',
   collection:'<path d="M5 5v14m4-14v14m4-14v14m3-13 4 13"/>',
   bookmark:'<path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z"/>',
   edit:'<path d="m15 5 4 4M4 20l5-1L21 7l-4-4L5 15z"/>',
@@ -1198,7 +1276,19 @@ prefs.mode=sequenceMode(prefs);
 if(prefs.mode==="rhyme")words=restoreLines(words,prefs.length);
 else if(!Array.isArray(words)||words.length!==prefs.length)words=pickPrompts(prefs.length);
 if(prefs.mode!=="legacy"||!positions)positions=randomPositions(words.length,prefs.blanks+1,positions);
+// Apply after local migrations so a link never changes its words or positions.
+const shared=decodeExercise(location.hash);
+if(shared){
+  const {words:verse,positions:slots,...settings}=shared;
+  words=verse;
+  positions=slots;
+  alternate=undefined;
+  Object.assign(prefs,settings,{length:words.length,loop:true});
+  document.body.classList.add("shared");
+  $("returnHome").hidden=false;
+}
 function save(){
+  if(shared)return; // A shared practice has its own URL. Only explicit bookmarks persist.
   try{localStorage.setItem(storageKey,JSON.stringify({...prefs,words,positions,alternate}))}catch{}
 }
 let engine, running=false, frame, busy=false, lastIndex=null, currentCycle=0;
@@ -1528,6 +1618,52 @@ $("shuffle").onclick=()=>{
   replaceWords();
 };
 
+// Freeze both the rows and the sound at the instant the share button is pressed.
+function showShare(item){
+  const url=exerciseLink(item,prefs);
+  const sound=prefs.metronome?ticks[prefs.tick]:tracks[prefs.track];
+  const mode=sequenceMode(item)==="free"?"פריסטייל":"חריזה";
+  $("shareWords").textContent=item.words.slice(0,4).join(" · ")+(item.words.length>4?" …":"");
+  $("shareLayout").textContent=mode+" · "+item.words.length+" שורות · "+(item.blanks+1)+" פעימות בשורה";
+  drawIcon($("shareIcon"),prefs.metronome?"metronome":"phones");
+  $("shareTrack").textContent=prefs.metronome?"מטרונום · "+sound.name+(prefs.accent?" עם הדגשה":""):sound.name;
+  $("shareTempo").textContent=prefs.bpm+" BPM";
+  $("shareUrl").value=url;
+  $("shareMessage").textContent="";
+  const data={title:"פלואו · רצף לתרגול",url};
+  const send=$("sendLink");
+  send.hidden=!navigator.share || (navigator.canShare && !navigator.canShare(data));
+  send.onclick=async()=>{
+    try{await navigator.share(data)}
+    catch(error){
+      if(error.name!=="AbortError")$("shareMessage").textContent="השיתוף לא זמין. אפשר להעתיק את הקישור.";
+    }
+  };
+  $("copyLink").onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(url);
+      $("shareMessage").textContent="הקישור הועתק";
+    }catch{
+      $("shareUrl").focus();
+      $("shareUrl").select();
+      $("shareMessage").textContent="הקישור מסומן. בחרו ״העתקה״ בתפריט המכשיר.";
+    }
+  };
+  $("shareDialog").showModal();
+}
+$("share").onclick=()=>showShare({...exercise(),direction:prefs.direction});
+$("shareUrl").onclick=e=>e.target.select();
+$("closeShare").onclick=()=>$("shareDialog").close();
+$("returnHome").onclick=()=>location.replace(location.href.split("#")[0]);
+// Links can also open in an already running instance of the installed app.
+window.addEventListener("hashchange",()=>{
+  if(location.hash.startsWith("#s=") && !decodeExercise(location.hash)){
+    info("הקישור לרצף לא תקין או אינו שלם");
+  }else if(shared || location.hash.startsWith("#s=")){
+    location.reload();
+  }
+});
+
 // The library is separate from the active session, so changing the current
 // tempo, word list or layout can never edit an existing bookmark.
 const libraryKey="flow-saved-sequences-1";
@@ -1635,7 +1771,9 @@ function savedRow(s){
     card.replaceChildren(prompt,actionButton(null,"מחיקה",()=>changeSaved(s,null)),cancel);
     cancel.focus();
   });
-  card.append(load,edit,remove);
+  const share=actionButton("share","שיתוף הרצף "+s.name,()=>showShare(s));
+  share.setAttribute("aria-haspopup","dialog");
+  card.append(load,share,edit,remove);
   return card;
 }
 function showSequences(){
@@ -1753,6 +1891,8 @@ changeSound(prefs.metronome,prefs.metronome?prefs.tick:prefs.track);
 build();
 new ResizeObserver(measure).observe($("stage"));
 document.fonts.ready.then(measure);
+if(shared)info("רצף משותף מוכן לתרגול");
+else if(location.hash.startsWith("#s="))info("הקישור לרצף לא תקין או אינו שלם");
 
 </script>
 <!--
