@@ -31,7 +31,7 @@ header{gap:19px;margin-bottom:clamp(16px,3.5svh,42px)}
 .brand{font-size:34px;letter-spacing:-1.6px;font-weight:800;gap:10px}
 .brand svg{color:var(--lime);width:41px;transform:skew(-7deg)}
 .tag{font-size:16px;color:#b1b0bd;border-right:1px solid #393843;padding-right:19px;line-height:22px}
-.tools,.arrows,#keep,.switch,#prefs .square{margin-inline-start:auto}
+.tools,.arrows,#sectionLoop,.switch,#prefs .square{margin-inline-start:auto}
 .tools{gap:10px}
 .shared .tag{display:none}
 #returnHome,#share{color:var(--lime)}
@@ -114,6 +114,16 @@ input[type=range]::-moz-range-thumb{border:0;background:var(--fill);width:var(--
 #mute{height:32px;padding:0 3px}
 #loop{font-size:16px;gap:10px;font-weight:450;border-radius:0;border-top:1px solid var(--line);padding:var(--g) 0 2px}
 #loop[aria-checked=true] i{color:var(--lime)}
+#loop[hidden]{display:none}
+#sectionLoop[aria-pressed=true],#endSection{color:var(--lime);border:1px solid #bafa6340;background:#bafa6310}
+#endSection{font-size:15px;min-height:40px}
+#endSection:hover,#sectionLoop[aria-pressed=true]:hover{background:#bafa6320}
+#sectionDialog .counts{grid-template-columns:repeat(2,minmax(0,1fr))}
+#sectionHint{margin-top:16px}
+#clearSection{width:100%;margin-top:10px}
+.row.outside{opacity:.58}
+.row.inSection:before{content:"";position:absolute;right:1px;top:12%;height:76%;width:3px;border-radius:3px;background:#c0fa6870}
+.row.inSection.active:before{background:var(--lime)}
 .switch{width:41px;height:23px;border-radius:14px;background:#555565;padding:3px;direction:ltr}
 .switch:before{content:'';display:block;background:white;border-radius:50%;width:17px;height:17px;transition:transform .15s}
 [aria-checked=true] .switch{background:var(--lime)}
@@ -223,6 +233,15 @@ form .primary{width:100%;height:46px;margin-top:23px}
 :root{--row:clamp(53px,8.4svh,63px);--g:15px}
 .wrap{padding-top:14px}header{margin-bottom:14px}.console{gap:9px}#art{height:clamp(115px,18svh,135px)}.heading{height:62px}footer{padding:12px 0}
 }
+@media(min-width:801px) and (max-width:1160px){
+  .board .heading{gap:9px;padding-inline:2px}
+  #keep span{display:none}
+  #keep{padding:0;width:40px}
+  #sectionLoop,#shuffle{padding-inline:10px}
+}
+@media(min-width:801px) and (max-width:1010px){
+  #shuffle{width:40px;padding:0;font-size:0;gap:0}
+}
 @media(max-width:950px){
 .wrap{width:95%}main{gap:14px}.board{padding-inline:10px}.row{padding-inline:2%;gap:1%}.lane{--word-w:97px}.word{font-size:25px}
 }
@@ -233,6 +252,9 @@ form .primary{width:100%;height:46px;margin-top:23px}
 #settings,.tools .square{width:36px;height:36px;padding:0}
 #saved,#share,#returnHome{height:36px;padding:0 10px;font-size:14px;gap:5px}
 #keep{height:33px;width:34px;padding:0}
+#sectionLoop{height:33px;padding:0 8px;font-size:13px;gap:5px}
+#sectionLoop i,#sectionLoop svg,#endSection i,#endSection svg{width:16px;height:16px}
+#endSection{grid-area:loop;min-height:28px;font-size:13px;gap:5px}
 #keep span{display:none}
 #keep i,#keep svg{width:17px;height:17px}
 main{display:flex;flex-direction:column;gap:10px}.panel{border-radius:18px}
@@ -268,8 +290,14 @@ h1{font-size:18px}.scheme{padding:4px 6px;font-size:11px}
 #art{height:72px}.track{bottom:7px}#title{font-size:16px}#genre{font-size:11px}
 .speed output{font-size:23px}.transport .square{width:48px}.primary{font-size:17px}
 }
-@media(max-width:380px){
+@media(max-width:480px){
 #shuffle{width:34px;font-size:0;gap:0}
+.board .heading{gap:6px;padding-inline:1px}
+}
+@media(max-width:370px){
+  #scheme{display:none}
+}
+@media(max-width:380px){
 #share,#returnHome{font-size:13px;padding:0 8px}
 #savedList .square{width:34px;padding:6px}
 h1{font-size:16px}.scheme{font-size:10px}.speed .square{width:26px}.speed>div{font-size:10px}
@@ -320,6 +348,7 @@ h1{font-size:16px}.scheme{font-size:10px}.speed .square{width:26px}.speed>div{fo
       <h1 id="wordTitle">מילות סיום</h1>
       <span id="scheme" class="scheme" dir="ltr"><b>AA</b><b>BB</b></span>
       <span id="status"></span>
+      <button id="sectionLoop" class="secondary" aria-haspopup="dialog" title="בחירת קטע ללופ"><i data-icon="loop"></i><bdi dir="ltr">לופ</bdi></button>
       <button id="keep" class="secondary" title="שמירת הרצף" aria-label="שמירת הרצף"><i data-icon="bookmark"></i><span>שמירה</span></button>
       <button id="shuffle" class="secondary"><i data-icon="shuffle"></i>מילים חדשות</button>
     </div>
@@ -360,6 +389,7 @@ h1{font-size:16px}.scheme{font-size:10px}.speed .square{width:26px}.speed>div{fo
     <button id="loop" role="switch" aria-checked="true" title="כשהחזרה כבויה יתחלפו המילים בסוף הסבב">
       <i data-icon="loop"></i><span>חזרה על אותן מילים</span><span class="switch"></span>
     </button>
+    <button id="endSection" hidden><i data-icon="close"></i>יציאה מהלופ</button>
     <div class="transport">
       <button class="primary" id="play"><i data-icon="play"></i><span>התחלת תרגול</span></button>
       <button id="reset" class="secondary square" title="חזרה להתחלה" aria-label="חזרה להתחלה"><i data-icon="restart"></i></button>
@@ -368,6 +398,18 @@ h1{font-size:16px}.scheme{font-size:10px}.speed .square{width:26px}.speed>div{fo
 </main>
 <footer><span>לחיצה על מילה או קו למעבר לפעימה</span><span><kbd>רווח</kbd> ניגון והשהיה</span><span><kbd>↑</kbd><kbd>↓</kbd> שינוי קצב</span><span><kbd>R</kbd> חזרה להתחלה</span></footer>
 </div>
+<dialog id="sectionDialog" aria-labelledby="sectionTitle">
+  <form id="sectionForm">
+    <div class="heading"><h2 id="sectionTitle">לופ על קטע</h2><button type="button" id="closeSection" aria-label="סגירה" class="square"><i data-icon="close"></i></button></div>
+    <div class="counts">
+      <div><label for="sectionFrom">משורה</label><select id="sectionFrom"></select></div>
+      <div><label for="sectionTo">עד שורה</label><select id="sectionTo"></select></div>
+    </div>
+    <p id="sectionHint" aria-live="polite"></p>
+    <button class="primary" type="submit"><i data-icon="loop"></i><span>הפעלת לופ</span></button>
+    <button class="secondary" type="button" id="clearSection" hidden>חזרה לרצף המלא</button>
+  </form>
+</dialog>
 <dialog id="shareDialog" aria-labelledby="shareTitle">
   <div class="heading"><h2 id="shareTitle">שיתוף רצף</h2><button id="closeShare" aria-label="סגירה" class="square"><i data-icon="close"></i></button></div>
   <div class="shareSummary">
@@ -845,6 +887,18 @@ function drill({hit,step,backbeat,last,bar,kicks,riff,style}){
   }
 }
 const pitch=n=>2**(n/12);
+
+// Loop the displayed rows, never the audio clock. An offset keeps the current
+// beat in place when entering or leaving a section during playback.
+function versePosition(index,width,length,section,barShift=0){
+  const first=section?.from??0;
+  const count=section?section.to-first+1:length;
+  const bar=index<0?0:Math.max(0,Math.floor(index/width)+barShift);
+  return {
+    row:first+bar%count, col:index<0?0:index%width,
+    nextRow:first+(bar+1)%count, cycle:Math.floor(bar/count)
+  };
+}
 
 class BeatEngine {
   constructor(ctx, options, startIndex=-4){
@@ -1331,6 +1385,7 @@ function save(){
 }
 let engine, running=false, frame, busy=false, lastIndex=null, currentCycle=0;
 let startIndex=-4, followAfter=0;
+let section=null, barShift=0;
 let infoTimer, mark, active, cells=[], geometry;
 const ball=$("ball"), list=$("list"), meter=[...document.querySelectorAll(".meter b")];
 function info(message){
@@ -1483,6 +1538,76 @@ $("loop").onclick=()=>{
   save();
 };
 
+function boardPosition(index){
+  return versePosition(index,prefs.blanks+1,words.length,section,barShift);
+}
+function showSection(){
+  const btn=$("sectionLoop");
+  const label=section && (section.from===section.to?String(section.from+1):(section.from+1)+"–"+(section.to+1));
+  btn.lastElementChild.textContent=label||"לופ";
+  btn.title=section?"עריכת לופ · "+label:"בחירת קטע ללופ";
+  btn.setAttribute("aria-label",btn.title);
+  btn.setAttribute("aria-pressed",!!section);
+  $("loop").hidden=!!section;
+  $("endSection").hidden=!section;
+  cells.forEach(([row],i)=>{
+    const inside=section && i>=section.from && i<=section.to;
+    row.classList.toggle("inSection",!!inside);
+    row.classList.toggle("outside",!!section&&!inside);
+  });
+}
+function setSection(next){
+  if(busy)return;
+  const index=lastIndex??0;
+  const {row}=boardPosition(index);
+  section=next;
+  currentCycle=barShift=followAfter=0;
+  showSection();
+  $("sectionDialog").close();
+  if(!engine){
+    startIndex=-4;
+    render(0,0,true);
+    button();
+  }else if(section && index>=0 && (!running || row<section.from || row>section.to)){
+    seekTo(section.from,0);
+  }else{
+    if(index>=0)barShift=row-(section?.from??0)-Math.floor(index/(prefs.blanks+1));
+    render(index,running?engine.position().phase:0,true);
+  }
+}
+const fromField=$("sectionFrom"), toField=$("sectionTo");
+function sectionHint(){
+  const a=+fromField.value+1,b=+toField.value+1;
+  $("sectionHint").textContent=a===b?"שורה "+a+" תחזור בלופ בלי לעצור את הביט.":
+    "בסוף שורה "+b+" הכדור יחזור לתחילת שורה "+a+" בלי לעצור את הביט.";
+}
+fromField.onchange=()=>{
+  if(+fromField.value>+toField.value)toField.value=fromField.value;
+  sectionHint();
+};
+toField.onchange=()=>{
+  if(+toField.value<+fromField.value)fromField.value=toField.value;
+  sectionHint();
+};
+$("sectionLoop").onclick=()=>{
+  for(const field of [fromField,toField]){
+    field.replaceChildren(...words.map((word,i)=>new Option((i+1)+" · "+word,i)));
+  }
+  const first=section?.from??boardPosition(lastIndex??0).row;
+  fromField.value=first;
+  toField.value=section?.to??Math.min(first+3,words.length-1);
+  $("clearSection").hidden=!section;
+  $("sectionForm").querySelector(".primary span").textContent=section?"עדכון הלופ":"הפעלת לופ";
+  sectionHint();
+  $("sectionDialog").showModal();
+};
+$("closeSection").onclick=()=>$("sectionDialog").close();
+$("sectionForm").onsubmit=e=>{
+  e.preventDefault();
+  setSection({from:+fromField.value,to:+toField.value});
+};
+$("endSection").onclick=$("clearSection").onclick=()=>setSection(null);
+
 function build(redraw=true){
   updateBookmark();
   const freestyle=prefs.mode==="free";
@@ -1515,6 +1640,7 @@ function build(redraw=true){
     $("rows").append(row);
     return [row,...lane.querySelectorAll("span")];
   });
+  showSection();
   measure();
   if(running&&redraw){
     const {index,phase}=engine.position();
@@ -1545,22 +1671,25 @@ function measure(){
   if(!running)render(lastIndex??0,0,true);
 }
 function highlight(index,force){
-  const width=prefs.blanks+1;
-  const row=Math.floor(Math.max(0,index)/width)%words.length;
-  const col=index>=0?index%width:0;
+  const {row,col,nextRow,cycle}=boardPosition(index);
   if(index!==lastIndex||force){
-    const cycle=Math.floor(index/(width*words.length));
     if(cycle>currentCycle){
       currentCycle=cycle;
-      if(!prefs.loop)replaceWords(false);
+      // Keep the words shown in the range selectors stable during selection.
+      if(!section&&!prefs.loop&&!$("sectionDialog").open)replaceWords(false);
     }
-    if(active!==cells[row][0]||force){
+    if(active!==cells[row][0]||force||(section && !col && row===section.from)){
       active?.classList.remove("active");
       active=cells[row][0];
       active.classList.add("active");
       const top=row*geometry.height;
       if(performance.now()>=followAfter){
-        if(!row || top<list.scrollTop-1 || top+geometry.height>list.scrollTop+list.clientHeight+1)
+        if(section && section.to-section.from<8){
+          const low=(section.to+1)*geometry.height-list.clientHeight;
+          list.scrollTop=Math.max(low,Math.min(list.scrollTop,section.from*geometry.height));
+        }else if(section && row===section.from)
+          list.scrollTop=top;
+        else if(!row || top<list.scrollTop-1 || top+geometry.height>list.scrollTop+list.clientHeight+1)
           list.scrollTop=Math.floor(row/4)*4*geometry.height;
         else if(!force && row%4===0 && words.length>8)
           list.scrollTo({top:top-geometry.height*2,behavior:"smooth"});
@@ -1577,10 +1706,10 @@ function highlight(index,force){
     $("status").textContent=index<0?String(-index):engine?"סבב "+(currentCycle+1):"";
     lastIndex=index;
   }
-  return {row,col};
+  return {row,col,nextRow};
 }
 function render(index,phase,force=false){
-  const {row,col}=highlight(index,force);
+  const {row,col,nextRow}=highlight(index,force);
   const {points,height,size,view}=geometry;
   const from=points[row][col], to=points[row][col+1];
   let x=from.x,y=from.y, opacity=1;
@@ -1598,7 +1727,7 @@ function render(index,phase,force=false){
       x+=dir*phase*height;
       opacity=Math.min(1,(.5-phase)*3.6);
     }else{
-      const next=points[(row+1)%words.length][0];
+      const next=points[nextRow][0];
       x=next.x-dir*(1-phase)*height;
       y=next.y;
       opacity=Math.min(1,(phase-.5)*3.6);
@@ -1623,8 +1752,14 @@ function animate(){
 }
 function seekTo(row,col){
   if(busy)return;
+  if(section && (row<section.from||row>section.to)){
+    setSection(null);
+    info("יצאת מהלופ וחזרת לרצף המלא");
+  }
   // Stay in the current round, even when jumping back with auto-shuffle on.
-  const index=(currentCycle*words.length+row)*(prefs.blanks+1)+col;
+  const count=section?section.to-section.from+1:words.length;
+  const index=(currentCycle*count+row-(section?.from??0))*(prefs.blanks+1)+col;
+  barShift=0;
   followAfter=0;
   list.scrollTo({top:list.scrollTop,behavior:"instant"});
   if(engine)engine.seek(index);
@@ -1688,6 +1823,7 @@ function reset(){
   cancelAnimationFrame(frame);
   engine?.dispose();engine=null;
   startIndex=-4;
+  barShift=0;
   followAfter=0;
   currentCycle=0;
   lastIndex=null;
@@ -1705,6 +1841,7 @@ $("play").onclick=toggle;
 $("reset").onclick=()=>{if(!busy)reset()};
 $("shuffle").onclick=()=>{
   if(busy)return;
+  if(section)setSection(null);
   if(!running)reset();
   replaceWords();
 };
@@ -1794,6 +1931,7 @@ function exercise(){
 }
 function loadSequence(s){
   if(busy)return;
+  section=null;
   reset();
   const mode=sequenceMode(s);
   if(mode!==prefs.mode && prefs.mode!=="legacy")alternate=exercise();
@@ -1938,6 +2076,7 @@ $("prefs").onclose=()=>{
   const mode=$("free").checked?"free":"rhyme";
   const changed=blanks!==prefs.blanks||length!==prefs.length||mode!==prefs.mode;
   const resume=running&&changed;
+  if(length!==prefs.length||mode!==prefs.mode)section=null;
   if(changed)reset();
   // Each mode has its own working set, so switching back keeps the old verse.
   const prior=mode===prefs.mode?exercise():alternate?.mode===mode?alternate:null;
