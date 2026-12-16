@@ -48,7 +48,15 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(292px,29%,344px);gap
 #status{font-size:14px;color:var(--muted)}
 .sheet{position:relative;margin-top:15px}
 #list{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#51515f transparent;border-radius:15px;height:calc(var(--row)*8);overscroll-behavior:contain;direction:ltr}
-#rows.short .row{height:calc(var(--row)*2)}
+.short .row{height:calc(var(--row)*2)}
+#preview{position:absolute;top:0;left:0;visibility:hidden;border-radius:14px;background:#24232f;box-shadow:inset 0 0 0 1px #bda4ff55}
+#preview.visible{visibility:visible}
+#upcoming{height:calc(var(--row)*2);overflow:hidden}
+#upcoming.short{height:calc(var(--row)*4)}
+#hidePreview{position:absolute;inset:0;align-items:flex-start;background:transparent}
+#hidePreview span{display:inline-flex;gap:5px;align-items:center;font-size:12px;line-height:18px;color:#e0d6ff;background:#39344d;padding:0 9px;border-radius:10px;transform:translateY(-55%)}
+#hidePreview i,#hidePreview svg{width:12px;height:12px}
+#hidePreview:hover span{background:#504565}
 #stage{position:relative;isolation:isolate;min-height:100%}
 .row{--accent:var(--purple);height:var(--row);display:flex;align-items:center;position:relative;padding:0 3.2%;gap:2%;border-radius:14px;direction:rtl}
 .row.b{--accent:var(--mint)}
@@ -356,6 +364,10 @@ h1{font-size:16px}.scheme{font-size:10px}.speed .square{width:26px}.speed>div{fo
       <div id="list" role="group" aria-label="מילות התרגול. בחירת מילה או קו מעבירה לאותה פעימה">
         <div id="stage"><div id="rows"></div></div>
       </div>
+      <div id="preview">
+        <div id="upcoming" inert aria-hidden="true"></div>
+        <button id="hidePreview" title="הסתרת התצוגה המקדימה"><span>הסבב הבא <i data-icon="close"></i></span></button>
+      </div>
       <div id="ball" aria-hidden="true"></div>
     </div>
   </section>
@@ -593,6 +605,16 @@ function pickPrompts(count,previous=[],retained=[]){
     const [group]=groups.splice(Math.floor(Math.random()*groups.length),1);
     return group[Math.floor(Math.random()*group.length)];
   });
+}
+
+// Prepare the next round without touching the words being played or shared.
+function nextVerse(prefs,words,positions){
+  const mode=prefs.mode==="legacy"?"free":prefs.mode;
+  return {
+    mode,
+    words:mode==="free"?pickPrompts(prefs.length,words):pickLines(prefs.length,words),
+    positions:randomPositions(prefs.length,prefs.blanks+1,[],positions.at(-1))
+  };
 }
 
 function sequenceMode(item){
@@ -1388,6 +1410,8 @@ let startIndex=-4, followAfter=0;
 let section=null, barShift=0;
 let infoTimer, mark, active, cells=[], geometry;
 const ball=$("ball"), list=$("list"), meter=[...document.querySelectorAll(".meter b")];
+const preview=$("preview"), upcoming=$("upcoming");
+let pendingVerse=null, preparing=false;
 function info(message){
   $("notice").textContent=message;
   $("notice").hidden=false;
@@ -1457,17 +1481,17 @@ function stepTrack(delta){
 }
 $("prev").onclick=()=>stepTrack(-1);
 $("next").onclick=()=>stepTrack(1);
-let preview;
+let tickPreview;
 function stopPreview(){
-  if(preview){
-    preview.close();
-    preview=null;
+  if(tickPreview){
+    tickPreview.close();
+    tickPreview=null;
   }
 }
 function previewTick(sound){
   stopPreview();
   try{
-    const ctx=preview=new AudioContext({latencyHint:"interactive"});
+    const ctx=tickPreview=new AudioContext({latencyHint:"interactive"});
     const buffer=makeTick(ctx,sound), gain=ctx.createGain();
     gain.gain.value=volumeGain(prefs.volume)*sound.gain;
     gain.connect(ctx.destination);
@@ -1476,7 +1500,7 @@ function previewTick(sound){
       const source=ctx.createBufferSource();
       source.buffer=buffer;
       source.connect(gain);
-      if(i)source.onended=()=>{if(preview===ctx)stopPreview()};
+      if(i)source.onended=()=>{if(tickPreview===ctx)stopPreview()};
       source.start(start+i*60/prefs.bpm);
     }
   }catch{
@@ -1534,6 +1558,7 @@ $("art").onclick=()=>{
 $("loop").onclick=()=>{
   prefs.loop=!prefs.loop;
   $("loop").setAttribute("aria-checked",prefs.loop);
+  syncPreview();
   info(prefs.loop?"בסוף הסבב נחזור לאותן מילים":"בסוף הסבב יופיעו מילים חדשות");
   save();
 };
@@ -1608,14 +1633,17 @@ $("sectionForm").onsubmit=e=>{
 };
 $("endSection").onclick=$("clearSection").onclick=()=>setSection(null);
 
-function build(redraw=true){
+function boardHeading(){
   updateBookmark();
   const freestyle=prefs.mode==="free";
   $("wordTitle").textContent=freestyle?"פריסטייל":prefs.position?"מילות תרגול":"מילות סיום";
   $("scheme").hidden=freestyle;
-  $("rows").classList.toggle("short",words.length===4);
-  $("rows").replaceChildren();
-  cells=words.map((w,i)=>{
+}
+function createRows(container,words,positions,mode){
+  const freestyle=mode==="free";
+  container.classList.toggle("short",words.length===4);
+  container.replaceChildren();
+  return words.map((w,i)=>{
     const beat=prefs.position===-1?positions[i]:prefs.position||prefs.blanks+1;
     const layout=Array.from({length:prefs.blanks+1},(_,j)=>j+1===beat?"word":"dash");
     const columns=layout.map(type=>type==="word"?"minmax(var(--word-w,105px),1fr)":"minmax(0,1fr)").join(" ");
@@ -1637,20 +1665,24 @@ function build(redraw=true){
         seekTo(i,j);
       };
     });
-    $("rows").append(row);
+    container.append(row);
     return [row,...lane.querySelectorAll("span")];
   });
+}
+function build(){
+  clearPreview();
+  boardHeading();
+  cells=createRows($("rows"),words,positions,prefs.mode);
   showSection();
   measure();
-  if(running&&redraw){
+  if(running){
     const {index,phase}=engine.position();
     render(index,phase,true);
   }
 }
 function wordCell(row){return row[0].querySelector(".word")}
-function measure(){
-  const stage=$("stage").getBoundingClientRect();
-  if(!stage.width)return;
+function measureRows(container,cells){
+  const stage=container.getBoundingClientRect();
   for(const row of cells){
     const word=wordCell(row);
     word.style.fontSize="";
@@ -1667,8 +1699,67 @@ function measure(){
     const rect=el.getBoundingClientRect();
     return {x:rect.left+rect.width/2-stage.left, y:rect.top+rect.height/2-el.offsetHeight/2-stage.top};
   }));
-  geometry={points,height,size:ball.offsetWidth,view:list.clientHeight};
+  return {points,height,size:ball.offsetWidth,view:list.clientHeight};
+}
+function measure(){
+  if(!$("stage").clientWidth)return;
+  geometry=measureRows($("rows"),cells);
+  if(pendingVerse)measureUpcoming();
   if(!running)render(lastIndex??0,0,true);
+}
+function autoShuffle(){
+  return !section&&!prefs.loop&&!$("sectionDialog").open;
+}
+function clearPreview(){
+  preview.classList.remove("visible");
+  pendingVerse=null;
+  upcoming.replaceChildren();
+}
+function measureUpcoming(){
+  preview.style.width=$("rows").getBoundingClientRect().width+"px";
+  pendingVerse.geometry=measureRows(upcoming,pendingVerse.cells);
+}
+// Lay out the entire next board offscreen. The preview and the next round
+// share the same nodes, word positions and ball coordinates.
+function prepareVerse(){
+  if(pendingVerse)return;
+  const verse=nextVerse(prefs,words,positions);
+  verse.cells=createRows(upcoming,verse.words,verse.positions,verse.mode);
+  pendingVerse=verse;
+  measureUpcoming();
+  $("hidePreview").setAttribute("aria-label","הסבב הבא, "+verse.words.slice(0,2).join(", ")+". הסתרת התצוגה המקדימה");
+}
+function syncPreview(){
+  const {row}=boardPosition(lastIndex??0);
+  const enabled=running&&autoShuffle();
+  const nearingEnd=enabled&&row>=words.length-2;
+  if(nearingEnd)prepareVerse();
+  else if(enabled&&!pendingVerse&&!preparing){
+    preparing=true;
+    const prepare=()=>{
+      preparing=false;
+      if(running&&autoShuffle())prepareVerse();
+    };
+    if(window.requestIdleCallback)window.requestIdleCallback(prepare,{timeout:600});
+    else setTimeout(prepare,100);
+  }
+  if(!nearingEnd&&pendingVerse)pendingVerse.dismissed=false;
+  const visible=nearingEnd&&!pendingVerse.dismissed&&row*geometry.height-list.scrollTop>=2*geometry.height-1;
+  preview.classList.toggle("visible",visible);
+}
+$("hidePreview").onclick=()=>{
+  pendingVerse.dismissed=true;
+  preview.classList.remove("visible");
+};
+function advanceVerse(){
+  prepareVerse();
+  ({words,positions,cells,geometry}=pendingVerse);
+  prefs.mode=pendingVerse.mode;
+  $("rows").replaceChildren(...upcoming.children);
+  clearPreview();
+  followAfter=0;
+  boardHeading();
+  setTimeout(save,0);
 }
 function highlight(index,force){
   const {row,col,nextRow,cycle}=boardPosition(index);
@@ -1676,7 +1767,7 @@ function highlight(index,force){
     if(cycle>currentCycle){
       currentCycle=cycle;
       // Keep the words shown in the range selectors stable during selection.
-      if(!section&&!prefs.loop&&!$("sectionDialog").open)replaceWords(false);
+      if(autoShuffle())advanceVerse();
     }
     if(active!==cells[row][0]||force||(section && !col && row===section.from)){
       active?.classList.remove("active");
@@ -1705,6 +1796,7 @@ function highlight(index,force){
     mark.parentElement.tabIndex=0;
     $("status").textContent=index<0?String(-index):engine?"סבב "+(currentCycle+1):"";
     lastIndex=index;
+    syncPreview();
   }
   return {row,col,nextRow};
 }
@@ -1727,9 +1819,10 @@ function render(index,phase,force=false){
       x+=dir*phase*height;
       opacity=Math.min(1,(.5-phase)*3.6);
     }else{
-      const next=points[nextRow][0];
+      const incoming=nextRow===0&&preview.classList.contains("visible");
+      const next=incoming?pendingVerse.geometry.points[0][0]:points[nextRow][0];
       x=next.x-dir*(1-phase)*height;
-      y=next.y;
+      y=next.y+(incoming?list.scrollTop:0);
       opacity=Math.min(1,(phase-.5)*3.6);
     }
     heightFactor=.76;
@@ -1798,6 +1891,7 @@ async function toggle(){
   try{
     if(running){
       running=false;
+      syncPreview();
       cancelAnimationFrame(frame);
       await engine.pause();
     }else{
@@ -1831,19 +1925,17 @@ function reset(){
   render(0,0,true);
   button();
 }
-function replaceWords(redraw=true){
-  if(prefs.mode==="legacy")prefs.mode="free";
-  words=prefs.mode==="free"?pickPrompts(prefs.length,words):pickLines(prefs.length,words);
-  positions=randomPositions(words.length,prefs.blanks+1,[],positions.at(-1));
-  build(redraw);save();
-}
 $("play").onclick=toggle;
 $("reset").onclick=()=>{if(!busy)reset()};
 $("shuffle").onclick=()=>{
   if(busy)return;
   if(section)setSection(null);
   if(!running)reset();
-  replaceWords();
+  const verse=nextVerse(prefs,words,positions);
+  prefs.mode=verse.mode;
+  words=verse.words;
+  positions=verse.positions;
+  build();save();
 };
 
 // Freeze both the rows and the sound at the instant the share button is pressed.
@@ -2114,6 +2206,7 @@ document.addEventListener("keydown",e=>{
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&running)toggle()});
 list.addEventListener("scroll",()=>{
   if(!running)render(lastIndex??0,0);
+  else syncPreview();
 });
 $("loop").setAttribute("aria-checked",prefs.loop);
 tempo(prefs.bpm);volume(prefs.volume);
